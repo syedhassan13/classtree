@@ -813,7 +813,7 @@ async function refreshTabs() {
   for (const t of tabs) {
     const o = document.createElement('option');
     o.value = t.id;
-    o.textContent = (t.title || t.url).replace(/\s*-\s*Classroom$/i, '').replace(/\s*-\s*Google Classroom$/i, '');
+    o.textContent = (t.title || t.url).replace(/\s*-\s*Classroom$/i, '').replace(/\s*-\s*Google Classroom$/i, '').replace(/^Classwork for\s+/i, '');
     sel.appendChild(o);
   }
   $('tabRow').style.display = tabs.length > 1 ? '' : 'none';
@@ -1116,7 +1116,8 @@ async function downloadPhase(sc, isRetry) {
 
   if (settings.report) await writeReport(sc, results, items);
   actStep('Finished', `${ok} saved, ${fail} failed.`, fail ? 'err' : '');
-  setStatus(fail ? `${ok} saved, ${fail} failed. See the list below.` : `All ${ok} files saved. You are set.`);
+  setStatus(!jobs.length ? 'Nothing was downloaded: no files were found in this course. Try "Scan patiently" in Settings.'
+    : fail ? `${ok} saved, ${fail} failed. See the list below.` : `All ${ok} files saved. You are set.`);
   log(`Finished: ${ok} files saved, ${fail} failed. Location: ${dirHandle.name}/${base.join('/')}`, fail ? 'err' : 'ok');
   if (fail && settings.report) log('Some files failed. Press "Retry failed files (no rescan)" to try only the missing ones again.', 'err');
 }
