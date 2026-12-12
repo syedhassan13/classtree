@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1a73e8">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-6334dc">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.1-6334dc">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
   <img alt="No API login" src="https://img.shields.io/badge/OAuth-not%20required-orange">
 </p>
