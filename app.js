@@ -490,8 +490,100 @@ function log(msg, cls = '') {
 }
 function setStatus(text, done, total) {
   $('progText').textContent = text;
-  if (total != null) { $('progress').max = Math.max(total, 1); $('progress').value = done; }
+  if (total != null) {
+    $('progress').max = Math.max(total, 1); $('progress').value = done;
+    $('progTotal').textContent = '/' + total;
+  }
+  if (done != null) $('progCount').textContent = done;
 }
+// scanning has no known total: show the bar as "busy"
+function setBusy(text) {
+  $('progText').textContent = text;
+  $('progress').removeAttribute('value');
+  $('progCount').textContent = '0'; $('progTotal').textContent = '';
+}
+
+/* ------------------------------------------------------------------ *
+ * Activity: the friendly "What just happened" panel
+ * (the full text log above stays available for bug reports)
+ * ------------------------------------------------------------------ */
+const activity = { stats: { items: 0, files: 0, folders: 0 }, files: [], steps: [], view: 'files' };
+const SHOW_MAX = 100;
+const STATE_TEXT = { saved: '✓ Saved', skipped: '✓ Already there', failed: '✗ Failed', retry: '↻ Trying again', paused: '⏸ Paused' };
+const nowShort = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+let actTimer = 0;
+function actRender() {
+  if (actTimer) return;
+  actTimer = setTimeout(() => { actTimer = 0; drawActivity(); }, 120); // calm repainting while 3 files finish at once
+}
+function actReset() {
+  activity.stats = { items: 0, files: 0, folders: 0 }; activity.files = []; activity.steps = [];
+  $('progress').value = 0; $('progCount').textContent = '0'; $('progTotal').textContent = '';
+  drawActivity();
+}
+function actStat(k, v) { activity.stats[k] = v; actRender(); }
+function actStep(title, detail = '', cls = '') { activity.steps.push({ title, detail, cls, time: nowShort() }); actRender(); }
+function actFile(key, patch) {
+  let e = activity.files.find(x => x.key === key);
+  if (!e) activity.files.push(e = { key });
+  Object.assign(e, patch); actRender();
+}
+function fileTypeLabel(name) {
+  const m = /\.([A-Za-z0-9]{2,5})$/.exec(name || '');
+  return m ? m[1].toUpperCase() : 'FILE';
+}
+function drawActivity() {
+  $('statItems').textContent = activity.stats.items;
+  $('statFiles').textContent = activity.stats.files;
+  $('statFolders').textContent = activity.stats.folders;
+  const fl = $('filesList'); fl.textContent = '';
+  const rank = { failed: 0, retry: 1, paused: 1 };
+  const sorted = activity.files.map((e, i) => [e, i]).sort((a, b) => (rank[a[0].state] ?? 2) - (rank[b[0].state] ?? 2) || a[1] - b[1]).map(x => x[0]);
+  if (!sorted.length) {
+    const p = document.createElement('div'); p.className = 'list-empty';
+    p.textContent = 'Nothing yet. Press "Download my whole course" and your files will show up here.';
+    fl.appendChild(p);
+  }
+  for (const e of sorted.slice(0, SHOW_MAX)) {
+    const row = document.createElement('div'); row.className = 'row-item';
+    const badge = document.createElement('div'); badge.className = 'badge'; badge.textContent = e.type || fileTypeLabel(e.name);
+    const main = document.createElement('div'); main.className = 'ri-main';
+    const t = document.createElement('div'); t.className = 'ri-title'; t.textContent = e.name || '';
+    const s = document.createElement('div'); s.className = 'ri-sub'; s.textContent = e.note ? `${e.folder || ''}${e.folder ? ' — ' : ''}${e.note}` : (e.folder || '');
+    main.append(t, s);
+    const st = document.createElement('div'); st.className = 'ri-state ' + e.state; st.textContent = STATE_TEXT[e.state] || '';
+    row.append(badge, main, st); fl.appendChild(row);
+  }
+  if (sorted.length > SHOW_MAX) {
+    const f = document.createElement('p'); f.className = 'list-foot'; f.textContent = `Showing ${SHOW_MAX} of ${sorted.length} files (problems first). The full list is in the download report.`; fl.appendChild(f);
+  } else if (sorted.length) {
+    const f = document.createElement('p'); f.className = 'list-foot'; f.textContent = `Showing ${sorted.length} of ${sorted.length} files.`; fl.appendChild(f);
+  }
+  const sl = $('stepsList'); sl.textContent = '';
+  if (!activity.steps.length) {
+    const p = document.createElement('div'); p.className = 'list-empty'; p.textContent = 'The steps ClassTree takes will appear here.'; sl.appendChild(p);
+  }
+  for (const s of activity.steps) {
+    const row = document.createElement('div'); row.className = 'step' + (s.cls ? ' ' + s.cls : '');
+    const main = document.createElement('div'); main.className = 'ri-main';
+    const t = document.createElement('div'); t.className = 'ri-title'; t.textContent = s.title;
+    const d = document.createElement('div'); d.className = 'ri-sub'; d.textContent = s.detail;
+    main.append(t, d);
+    const tm = document.createElement('div'); tm.className = 'ri-time'; tm.textContent = s.time;
+    row.append(main, tm); sl.appendChild(row);
+  }
+}
+function showActivityView(v) {
+  activity.view = v;
+  $('filesList').style.display = v === 'files' ? '' : 'none';
+  $('stepsList').style.display = v === 'steps' ? '' : 'none';
+  for (const [id, on] of [['viewFiles', v === 'files'], ['viewSteps', v === 'steps']]) {
+    $(id).classList.toggle('active', on); $(id).setAttribute('aria-pressed', String(on));
+  }
+}
+$('viewFiles').onclick = () => showActivityView('files');
+$('viewSteps').onclick = () => showActivityView('steps');
+drawActivity();
 async function pool(items, n, fn) {
   let i = 0;
   await Promise.all(Array.from({ length: n }, async () => {
@@ -556,6 +648,116 @@ function showTab(name) {
   $('viewSettings').style.display = name === 'settings' ? '' : 'none';
   $('tabMain').classList.toggle('active', name === 'main');
   $('tabSettings').classList.toggle('active', name === 'settings');
+  $('tabMain').setAttribute('aria-pressed', String(name === 'main'));
+  $('tabSettings').setAttribute('aria-pressed', String(name === 'settings'));
+}
+
+/* ------------------------------------------------------------------ *
+ * Themes (Classic is the default). Stored in chrome.storage.local as `ui`.
+ * ------------------------------------------------------------------ */
+const THEMES = [
+  { id: 'classic', label: 'Classic', style: 'bold', bg: '#100E1A', card: '#191628', line: '#3A3554', text: '#F5F2FF', accent: '#C8FF4D', radius: '99px', shadow: '3px 3px 0 #8B6CFF' },
+  { id: 'ocean', label: 'Ocean', style: 'bold', bg: '#0B1220', card: '#121C30', line: '#2D4064', text: '#F5F2FF', accent: '#5CE1E6', radius: '99px', shadow: '3px 3px 0 #4D7CFF' },
+  { id: 'sunset', label: 'Sunset', style: 'bold', bg: '#1A0F12', card: '#27171C', line: '#553440', text: '#FFF4F4', accent: '#FFB02E', radius: '99px', shadow: '3px 3px 0 #FF5C72' },
+  { id: 'candy', label: 'Candy', style: 'bold', bg: '#160F1F', card: '#221731', line: '#4A356A', text: '#FBF3FF', accent: '#FF8AD8', radius: '99px', shadow: '3px 3px 0 #6FD6FF' },
+  { id: 'graphite', label: 'Graphite', style: 'clean', bg: '#111316', card: '#191C21', line: '#2E333C', text: '#ECEEF2', accent: '#7AA2FF', radius: '4px', shadow: 'none' },
+  { id: 'daylight', label: 'Daylight', style: 'clean', bg: '#F6F7F9', card: '#FFFFFF', line: '#DDE1E8', text: '#171A21', accent: '#3451D1', radius: '4px', shadow: 'none' },
+  { id: 'sage', label: 'Sage', style: 'clean', bg: '#F3F5F1', card: '#FFFFFF', line: '#D8DED3', text: '#182019', accent: '#2F6B4F', radius: '4px', shadow: 'none' },
+  { id: 'navy', label: 'Navy', style: 'clean', bg: '#0E1726', card: '#152136', line: '#2C3D5C', text: '#EAF0FA', accent: '#E8B45A', radius: '4px', shadow: 'none' },
+  { id: 'mono', label: 'Mono', style: 'clean', bg: '#FFFFFF', card: '#FFFFFF', line: '#D6D6D6', text: '#111111', accent: '#111111', radius: '4px', shadow: 'none' }
+];
+const ui = { theme: 'classic', custom: {}, mine: [], mineId: null, themeName: '' };
+const themeById = id => THEMES.find(t => t.id === id) || THEMES[0];
+function lum(c) {
+  const lin = [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+const saveUi = () => chrome.storage.local.set({ ui: { theme: ui.theme, custom: ui.custom, mine: ui.mine, mineId: ui.mineId } });
+
+function paintTheme() {
+  const root = $('app'), cur = themeById(ui.theme), c = ui.custom, st = root.style;
+  root.dataset.theme = cur.id; root.dataset.style = cur.style;
+  ['--bg', '--card', '--text', '--accent', '--on-accent', '--accent-text', '--soft', '--line', '--muted', '--label'].forEach(k => st.removeProperty(k));
+  ['bg', 'card', 'text', 'accent'].forEach(k => { if (c[k]) st.setProperty('--' + k, c[k]); });
+  if (c.card || c.text) {
+    st.setProperty('--soft', 'color-mix(in srgb, var(--text) 7%, var(--card))');
+    st.setProperty('--line', 'color-mix(in srgb, var(--text) 22%, var(--card))');
+  }
+  if (c.bg || c.card || c.text) {
+    st.setProperty('--muted', 'color-mix(in srgb, var(--text) 82%, var(--bg))');
+    st.setProperty('--label', 'var(--text)');
+  }
+  if (c.accent) st.setProperty('--on-accent', lum(c.accent) > 0.179 ? '#000000' : '#FFFFFF');
+  if (c.accent || c.bg || c.card || c.text) st.setProperty('--accent-text', 'var(--text)');
+}
+function themeButton(opts) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'theme-btn'; b.setAttribute('aria-pressed', String(!!opts.on));
+  const prev = document.createElement('span'); prev.className = 'theme-prev'; prev.style.background = opts.bg;
+  const i1 = document.createElement('i'), i2 = document.createElement('i'), i3 = document.createElement('i');
+  i1.style.background = opts.text; i2.style.background = opts.line; i3.style.background = opts.accent;
+  i3.style.borderRadius = opts.radius; i3.style.boxShadow = opts.shadow;
+  prev.append(i1, i2, i3);
+  const name = document.createElement('span'); name.className = 'theme-name'; name.textContent = opts.label;
+  b.append(prev, name); b.onclick = opts.pick;
+  return b;
+}
+function renderThemes() {
+  const cur = themeById(ui.theme), c = ui.custom;
+  for (const [host, style] of [['boldThemes', 'bold'], ['cleanThemes', 'clean']]) {
+    const box = $(host); box.textContent = '';
+    for (const t of THEMES.filter(x => x.style === style)) {
+      box.appendChild(themeButton({ ...t, on: t.id === ui.theme && !ui.mineId, pick: () => { ui.theme = t.id; ui.custom = {}; ui.mineId = null; applyTheme(); } }));
+    }
+  }
+  const mine = $('myThemes'); mine.textContent = '';
+  $('noMine').style.display = ui.mine.length ? 'none' : '';
+  for (const m of ui.mine) {
+    const base = themeById(m.base), on = ui.mineId === m.id;
+    const wrap = document.createElement('div'); wrap.className = 'theme-wrap';
+    wrap.appendChild(themeButton({ label: m.name, bg: m.colours.bg, text: m.colours.text, line: m.colours.card, accent: m.colours.accent, radius: base.radius, shadow: base.style === 'bold' ? base.shadow : 'none', on,
+      pick: () => { ui.theme = m.base; ui.custom = { ...m.colours }; ui.mineId = m.id; applyTheme(); } }));
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'theme-del'; del.textContent = 'Delete'; del.setAttribute('aria-label', 'Delete theme ' + m.name);
+    del.onclick = () => { ui.mine = ui.mine.filter(x => x.id !== m.id); if (on) ui.mineId = null; applyTheme(); };
+    wrap.appendChild(del); mine.appendChild(wrap);
+  }
+  for (const k of ['bg', 'card', 'text', 'accent']) { const el = $('c_' + k); if (document.activeElement !== el) el.value = c[k] ?? cur[k]; }
+  const textNow = c.text ?? cur.text;
+  $('lowContrast').style.display = (contrast(textNow, c.bg ?? cur.bg) < 4.5 || contrast(textNow, c.card ?? cur.card) < 4.5) ? '' : 'none';
+}
+function applyTheme(persist = true) {
+  paintTheme(); renderThemes();
+  if (persist) saveUi().catch(() => {});
+}
+for (const k of ['bg', 'card', 'text', 'accent']) {
+  $('c_' + k).addEventListener('input', () => { ui.custom = { ...ui.custom, [k]: $('c_' + k).value }; ui.mineId = null; applyTheme(); });
+}
+$('themeName').addEventListener('input', () => { ui.themeName = $('themeName').value; });
+$('saveTheme').onclick = () => {
+  const cur = themeById(ui.theme), c = ui.custom;
+  const entry = {
+    id: 'mine-' + Date.now(),
+    name: ui.themeName.trim() || 'My theme ' + (ui.mine.length + 1),
+    base: ui.theme,
+    colours: { bg: c.bg ?? cur.bg, card: c.card ?? cur.card, text: c.text ?? cur.text, accent: c.accent ?? cur.accent }
+  };
+  ui.mine = [...ui.mine, entry]; ui.mineId = entry.id; ui.custom = { ...entry.colours };
+  ui.themeName = ''; $('themeName').value = '';
+  applyTheme();
+};
+$('clearColours').onclick = () => { ui.custom = {}; ui.mineId = null; applyTheme(); };
+async function loadUi() {
+  try {
+    const { ui: saved } = await chrome.storage.local.get('ui');
+    if (saved) {
+      if (THEMES.some(t => t.id === saved.theme)) ui.theme = saved.theme;
+      if (saved.custom && typeof saved.custom === 'object') ui.custom = saved.custom;
+      if (Array.isArray(saved.mine)) ui.mine = saved.mine.filter(m => m && m.id && m.colours);
+      ui.mineId = saved.mineId || null;
+    }
+  } catch (e) { /* keep defaults */ }
+  applyTheme(false);
 }
 $('tabMain').onclick = () => showTab('main');
 $('tabSettings').onclick = () => showTab('settings');
@@ -571,13 +773,18 @@ async function updateRetryButton() {
 let dirHandle = null;
 const FIELDS = ['uni', 'sem', 'course'];
 
+function updatePath() {
+  $('pathPreview').textContent = [dirHandle ? dirHandle.name : '(choose a folder)', ...FIELDS.map(f => $(f).value.trim() || '\u2026')].join(' / ');
+}
 async function init() {
+  await loadUi();
   await loadSettings();
   const saved = await chrome.storage.local.get(FIELDS);
   for (const f of FIELDS) if (saved[f] != null) $(f).value = saved[f];
-  for (const f of FIELDS) $(f).addEventListener('input', () => chrome.storage.local.set({ [f]: $(f).value }));
+  for (const f of FIELDS) $(f).addEventListener('input', () => { chrome.storage.local.set({ [f]: $(f).value }); updatePath(); });
   dirHandle = (await kvGet('dir')) || null;
   if (dirHandle) $('dirName').textContent = dirHandle.name;
+  updatePath();
   await refreshTabs();
   await updateRetryButton();
 }
@@ -587,6 +794,7 @@ $('pickDir').onclick = async () => {
     dirHandle = await showDirectoryPicker({ mode: 'readwrite' });
     await kvSet('dir', dirHandle);
     $('dirName').textContent = dirHandle.name;
+    updatePath();
   } catch (e) { if (e.name !== 'AbortError') log('Folder pick failed: ' + e.message, 'err'); }
 };
 
@@ -606,10 +814,12 @@ async function refreshTabs() {
   $('openRow').style.display = tabs.length === 0 ? '' : 'none';
   $('tabInfo').textContent = tabs.length === 0
     ? 'No Google Classroom course is open. Open Classroom and click on your course.'
-    : tabs.length === 1 ? `Course: ${sel.options[0].textContent}` : 'Several Classroom tabs are open – choose the course below.';
+    : tabs.length === 1 ? '' : 'Several Classroom tabs are open. Choose the course below.';
+  $('heroCourse').textContent = tabs.length === 0 ? 'No course open' : (sel.options[sel.selectedIndex] || sel.options[0]).textContent;
   return tabs;
 }
 $('refreshTabs').onclick = refreshTabs;
+$('tabSel').onchange = () => { const o = $('tabSel').options[$('tabSel').selectedIndex]; if (o) $('heroCourse').textContent = o.textContent; };
 $('openClassroom').onclick = () => chrome.tabs.create({ url: 'https://classroom.google.com/', active: true });
 
 // keep the course list current while the student opens/closes Classroom tabs
@@ -634,6 +844,8 @@ async function scan(tabId) {
   const me = await chrome.tabs.getCurrent();
   try {
     log('Opening the Classwork tab…');
+    setBusy('Opening your Classwork tab…');
+    actStep('Opened your Classwork tab', 'Getting your course ready to read.');
     await chrome.tabs.update(tabId, { url: cwUrl });
     await waitLoaded(scanTabId);
     await sleep(settings.slowMode ? 5000 : 2000);
@@ -641,6 +853,8 @@ async function scan(tabId) {
     log(settings.patientScan
       ? 'Reading topics, items and attachments patiently (re-checking until stable; this can take several minutes)…'
       : 'Reading topics, items and attachments: the Classwork tab comes to the front and opens each item. Please don\'t touch it (1-3 min)…');
+    setBusy(settings.patientScan ? 'Reading your course patiently. This can take a few minutes…' : 'Reading every topic and item. Please don\'t touch the Classwork tab (1-3 min)…');
+    actStep('Read every topic and item', settings.patientScan ? 'Checking again and again until two checks in a row match (a few minutes).' : 'The Classwork tab comes to the front for a bit. Please don\'t touch it (1-3 min).');
     await chrome.tabs.update(scanTabId, { active: true }); // background tabs get throttled timers
     let scanned;
     try {
@@ -650,6 +864,7 @@ async function scan(tabId) {
     }
     const items = scanned && scanned.items, meta = (scanned && scanned.meta) || {};
     if (!items || !items.length) {
+      actStep('No items found', 'ClassTree could not find any items on the Classwork page.', 'err');
       await saveScanInfo(meta, ['No items were found on the Classwork page.']);
       showHealth(['No items were found on the Classwork page.']);
       throw new Error('No items found. If the Classwork tab shows your items, Google may have changed Classroom and this extension needs an update. Open Settings > "Report a problem" to tell the developer.');
@@ -657,6 +872,9 @@ async function scan(tabId) {
     const nFiles = items.reduce((s, i) => s + (i.files || []).length, 0);
     const notOpened = items.filter(i => !i.expanded && i.url);
     log(`Found ${items.length} items with ${nFiles} attachments/links.`);
+    actStat('items', items.length); actStat('files', nFiles);
+    actStep(`Found ${items.length} items`, `With ${nFiles} files and links.`);
+    if (meta.backupUsed) actStep('Classroom looks different', 'Backup detection rules were used. Please check the result.', 'err');
     if (meta.backupUsed) log(`Note: Classroom's page looks different from what this extension expects (backup detection rules were used: items=${meta.itemRule}, topics=${meta.topicRule || 'none'}). Please check the result and report a problem in Settings if anything is missing.`, 'err');
     const warnings = evaluateHealth(items, meta);
     await saveScanInfo(meta, warnings);
@@ -669,6 +887,7 @@ async function scan(tabId) {
 
     // Fallback: items that would not expand in place are opened on their own page (visible, one at a time)
     log(`${notOpened.length} item(s) did not expand; opening them one by one…`);
+    actStep(`Re-checking ${notOpened.length} items`, 'These did not open in place, so each is opened on its own.');
     let done = 0;
     setStatus(`Re-checking 0/${notOpened.length}`, 0, notOpened.length);
     await pool(notOpened, 1, async it => {
@@ -802,9 +1021,9 @@ async function attemptDownload(job, user) {
 let offlineLogged = false;
 async function waitOnline() {
   if (navigator.onLine) return;
-  if (!offlineLogged) { offlineLogged = true; log('⏸ No internet connection. Paused; will continue automatically when it is back…'); }
+  if (!offlineLogged) { offlineLogged = true; log('⏸ No internet connection. Paused; will continue automatically when it is back…'); actStep('Paused: no internet', 'ClassTree will carry on by itself when your connection is back.', 'err'); }
   await new Promise(r => window.addEventListener('online', r, { once: true }));
-  if (offlineLogged) { offlineLogged = false; log('▶ Connection is back. Resuming…', 'ok'); }
+  if (offlineLogged) { offlineLogged = false; log('▶ Connection is back. Resuming…', 'ok'); actStep('Internet is back', 'Downloads are carrying on.'); }
   await sleep(1500);
 }
 
@@ -813,12 +1032,16 @@ async function downloadOne(job, user) {
   const delays = [2000, 5000, 15000];
   let attempt = 0;
   for (;;) {
-    if (settings.pauseOffline) await waitOnline();
+    if (settings.pauseOffline) {
+      if (!navigator.onLine) actFile(job.label, { name: job.f.title || job.f.id, folder: job.folder, state: 'paused', note: 'Waiting for your internet' });
+      await waitOnline();
+    }
     try { return await attemptDownload(job, user); }
     catch (e) {
       if (settings.pauseOffline && !navigator.onLine) continue;           // offline: wait, don't use up a retry
       if (!settings.retryDownloads || e.permanent || attempt >= delays.length) throw e;
       log(`↻ retry ${attempt + 1}/${delays.length} in ${delays[attempt] / 1000}s: ${job.label} (${e.message})`);
+      actFile(job.label, { name: job.f.title || job.f.id, folder: job.folder, state: 'retry', note: `try ${attempt + 2} of ${delays.length + 1} in ${delays[attempt] / 1000}s (${e.message})` });
       await sleep(delays[attempt++]);
     }
   }
@@ -846,7 +1069,7 @@ async function downloadPhase(sc, isRetry) {
       if (f.kind in EXPORTS || f.kind === 'file') {
         if (seen.has(f.id)) continue;
         seen.add(f.id);
-        jobs.push({ f, parts, used, precheck: isRetry, label: `${topic} / ${name} / ${f.title || f.id}` });
+        jobs.push({ f, parts, used, precheck: isRetry, folder: `${topic} / ${name}`, label: `${topic} / ${name} / ${f.title || f.id}` });
       } else {
         const key = parts.join('/');
         if (!linkLines.has(key)) linkLines.set(key, { parts, lines: [] });
@@ -854,6 +1077,9 @@ async function downloadPhase(sc, isRetry) {
       }
     }
   }
+  actStat('folders', folders);
+  if (isRetry) { actStat('items', items.length); actStat('files', items.reduce((n, i) => n + (i.files || []).length, 0)); }
+  actStep(`Made ${folders} folders`, `Then started downloading ${jobs.length} file${jobs.length === 1 ? '' : 's'}.`);
   log(`Created ${folders} folders. Downloading ${jobs.length} file(s)${settings.slowMode ? ' one at a time (slow-connection mode)' : ''}…`);
 
   const results = [];
@@ -862,9 +1088,12 @@ async function downloadPhase(sc, isRetry) {
   await pool(jobs, settings.slowMode ? 1 : 3, async job => {
     try {
       const r = await downloadOne(job, user); ok++; log(`✓ ${job.label} → ${r}`, 'ok');
+      const skipped = /already existed/.test(r);
+      actFile(job.label, { name: r.replace(/ \(already existed, skipped\)$/, ''), folder: job.folder, state: skipped ? 'skipped' : 'saved', note: '' });
       results.push({ label: job.label, status: /already existed/.test(r) ? 'skipped' : 'saved', detail: r });
     } catch (e) {
       fail++; log(`✗ ${job.label}: ${e.message}`, 'err');
+      actFile(job.label, { name: job.f.title || job.f.id, folder: job.folder, state: 'failed', note: e.message });
       results.push({ label: job.label, status: 'failed', detail: e.message });
     }
     done++; setStatus(`Downloaded ${done}/${jobs.length}`, done);
@@ -880,6 +1109,8 @@ async function downloadPhase(sc, isRetry) {
   if (linkLines.size) log(`Saved links (YouTube etc.) as Links.txt in ${linkLines.size} folder(s).`);
 
   if (settings.report) await writeReport(sc, results, items);
+  actStep('Finished', `${ok} saved, ${fail} failed.`, fail ? 'err' : '');
+  setStatus(fail ? `${ok} saved, ${fail} failed. See the list below.` : `All ${ok} files saved. You are set.`);
   log(`Finished: ${ok} files saved, ${fail} failed. Location: ${dirHandle.name}/${base.join('/')}`, fail ? 'err' : 'ok');
   if (fail && settings.report) log('Some files failed. Press "Retry failed files (no rescan)" to try only the missing ones again.', 'err');
 }
@@ -1042,6 +1273,7 @@ $('runBtn').onclick = async () => {
   if (!(await ensureFolderPermission())) return alert('Permission to write to the folder was denied.');
 
   $('runBtn').disabled = true; $('retryBtn').disabled = true; tabsBusy = true;
+  actReset();
   try {
     const { user, items } = await scan(tabId);
     const sc = { user, items, base: [uni, sem, course].map(san), savedAt: Date.now() };
@@ -1049,6 +1281,7 @@ $('runBtn').onclick = async () => {
     await downloadPhase(sc, false);
   } catch (e) {
     log('Stopped: ' + e.message, 'err');
+    actStep('Stopped', e.message, 'err'); setStatus('Stopped. ' + e.message);
   }
   tabsBusy = false;
   $('runBtn').disabled = false; $('retryBtn').disabled = false;
@@ -1062,11 +1295,13 @@ $('retryBtn').onclick = async () => {
   if (!dirHandle) return alert('Please choose a destination folder.');
   if (!(await ensureFolderPermission())) return alert('Permission to write to the folder was denied.');
   $('runBtn').disabled = true; $('retryBtn').disabled = true;
+  actReset();
   try {
     log('Retrying from the saved scan (files that already exist are skipped)…');
     await downloadPhase(lastScan, true);
   } catch (e) {
     log('Stopped: ' + e.message, 'err');
+    actStep('Stopped', e.message, 'err'); setStatus('Stopped. ' + e.message);
   }
   $('runBtn').disabled = false; $('retryBtn').disabled = false;
 };
