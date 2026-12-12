@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+- Fix: the download progress bar stayed empty while files were downloading. It is now a plain bar that fills with every finished file (and animates while the course is being scanned).
+- Improve: the course dropdown is full width with a clean arrow and themed options, and "Refresh tabs" sits underneath.
+
 ## 1.1.0
 - New interface: bold "Classic" look by default, with the new Download and Settings screens.
 - Nine themes (Classic, Ocean, Sunset, Candy, Graphite, Daylight, Sage, Navy, Mono), custom colours with a low-contrast warning, and named custom themes (saved in `chrome.storage.local`).
