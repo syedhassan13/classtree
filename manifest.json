@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ClassTree – Classroom Course Downloader",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Download all material of a Google Classroom course into an organized local folder structure (Topic / Item / files, exactly like Classroom).",
   "permissions": ["tabs", "scripting", "storage"],
   "host_permissions": [

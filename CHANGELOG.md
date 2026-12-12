@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+- Fix: the course name no longer starts with "Classwork for" when the Classwork tab is the open tab.
+- Fix: when a scan finds no files, the status now says nothing was downloaded and suggests "Scan patiently", instead of "All 0 files saved. You are set."
+
 ## 1.1.1
 - Fix: the download progress bar stayed empty while files were downloading. It is now a plain bar that fills with every finished file (and animates while the course is being scanned).
 - Improve: the course dropdown is full width with a clean arrow and themed options, and "Refresh tabs" sits underneath.
