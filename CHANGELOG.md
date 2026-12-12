@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+- New interface: bold "Classic" look by default, with the new Download and Settings screens.
+- Nine themes (Classic, Ocean, Sunset, Candy, Graphite, Daylight, Sage, Navy, Mono), custom colours with a low-contrast warning, and named custom themes (saved in `chrome.storage.local`).
+- "What just happened" panel: stat cards, "Your files" list (saved / skipped / failed / retrying / paused) and "Behind the scenes" timeline. The full text log is kept (collapsed) for bug reports.
+- Fonts are bundled with the extension instead of loaded from Google Fonts.
+- Scan and download logic is unchanged.
+
 ## 1.0.0
 - Scan a Classroom course and mirror it as `University / Semester / Course / Topic / Item / files`.
 - Download Drive files as-is; export Docs, Slides and Sheets to docx / pptx / xlsx; save links to `Links.txt`.
