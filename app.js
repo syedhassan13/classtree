@@ -488,18 +488,24 @@ function log(msg, cls = '') {
   box.appendChild(line);
   box.scrollTop = box.scrollHeight;
 }
+// progress bar: a plain div, so it fills reliably in every theme (an HTML <progress> can stay empty after being "busy")
+let barMax = 1, barDone = 0;
+function drawBar() {
+  const bar = $('progress');
+  bar.classList.remove('busy');
+  $('progressFill').style.width = Math.min(100, Math.round((barDone / Math.max(barMax, 1)) * 100)) + '%';
+  bar.setAttribute('aria-valuemax', String(barMax)); bar.setAttribute('aria-valuenow', String(barDone));
+}
 function setStatus(text, done, total) {
   $('progText').textContent = text;
-  if (total != null) {
-    $('progress').max = Math.max(total, 1); $('progress').value = done;
-    $('progTotal').textContent = '/' + total;
-  }
-  if (done != null) $('progCount').textContent = done;
+  if (total != null) { barMax = Math.max(total, 1); $('progTotal').textContent = '/' + total; }
+  if (done != null) { barDone = done; $('progCount').textContent = done; }
+  if (total != null || done != null) drawBar();
 }
 // scanning has no known total: show the bar as "busy"
 function setBusy(text) {
   $('progText').textContent = text;
-  $('progress').removeAttribute('value');
+  $('progress').classList.add('busy'); $('progress').removeAttribute('aria-valuenow');
   $('progCount').textContent = '0'; $('progTotal').textContent = '';
 }
 
@@ -518,7 +524,7 @@ function actRender() {
 }
 function actReset() {
   activity.stats = { items: 0, files: 0, folders: 0 }; activity.files = []; activity.steps = [];
-  $('progress').value = 0; $('progCount').textContent = '0'; $('progTotal').textContent = '';
+  barMax = 1; barDone = 0; drawBar(); $('progCount').textContent = '0'; $('progTotal').textContent = '';
   drawActivity();
 }
 function actStat(k, v) { activity.stats[k] = v; actRender(); }
