@@ -2,151 +2,196 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClassTree</title>
 <link rel="icon" href="icons/icon32.png">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<main>
-  <h1>ClassTree</h1>
-  <p class="muted">Downloads a whole course exactly as it is organised in Classroom:
-    <code>University / Semester / Course / Topic / Item / files</code></p>
+<div class="app" id="app" data-theme="classic" data-style="bold">
+<div class="wrap">
 
-  <nav class="tabs">
-    <button id="tabMain" class="tab active">Download</button>
-    <button id="tabSettings" class="tab">Settings</button>
-  </nav>
+  <header class="top">
+    <div class="brand-col">
+      <div class="brand-row">
+        <div class="logo-tile">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>
+        </div>
+        <div class="brand-name">ClassTree</div>
+        <div class="sticker">made for students</div>
+      </div>
+      <h1>Your whole course. One click. Done.</h1>
+      <p class="lead">Stop downloading slides one by one. ClassTree saves your Google Classroom course into the same folders your teacher made. No new sign-in.</p>
+      <div class="chips" aria-label="Folder layout">
+        <span class="chip">University</span><span class="sep">/</span><span class="chip">Semester</span><span class="sep">/</span><span class="chip">Course</span><span class="sep">/</span><span class="chip">Topic</span><span class="sep">/</span><span class="chip">Item</span><span class="sep">/</span><span class="chip chip-accent">files</span>
+      </div>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" id="tabMain" class="tab active" aria-pressed="true">Download</button>
+      <button type="button" id="tabSettings" class="tab" aria-pressed="false">Settings</button>
+    </nav>
+  </header>
 
   <!-- ================= DOWNLOAD ================= -->
-  <div id="viewMain">
-    <section>
-      <h2>Your details</h2>
-      <div class="grid">
-        <label>University name<input id="uni" placeholder="FAST NUCES"></label>
-        <label>Semester<input id="sem" placeholder="7th Semester"></label>
-        <label>Course name<input id="course" placeholder="Information Security"></label>
-      </div>
-      <div class="row">
-        <button id="pickDir">Choose destination folder…</button>
-        <span id="dirName" class="muted">No folder chosen</span>
-      </div>
-      <p class="hint">Chrome doesn't allow a bare drive root (like <code>E:\</code>). Pick a folder on that drive, e.g. <code>E:\University</code>.</p>
-    </section>
+  <main id="viewMain" class="col">
+    <div class="top-grid">
+      <section class="card card-frame sh1 where">
+        <h2 class="display">Where should it go?</h2>
+        <div class="fields">
+          <label class="f f-uni">University<input id="uni" type="text" placeholder="FAST NUCES"></label>
+          <label class="f f-sem">Semester<input id="sem" type="text" placeholder="7th Semester"></label>
+          <label class="f f-course">Course<input id="course" type="text" placeholder="Information Security"></label>
+        </div>
+        <div class="row">
+          <button type="button" id="pickDir" class="btn btn-ghost">Choose a folder...</button>
+          <span id="dirName" class="muted">No folder chosen</span>
+        </div>
+        <div class="dashed">
+          <div class="small muted">Your files will be saved here</div>
+          <div id="pathPreview" class="mono path"></div>
+        </div>
+        <p class="small muted m0">Tip: Chrome can't use a whole drive like <strong>E:\</strong>. Pick a folder inside it, such as <strong>E:\University</strong>.</p>
+      </section>
 
-    <section>
-      <h2>Course</h2>
-      <p id="tabInfo" class="muted"></p>
-      <div class="row" id="openRow" style="display:none">
-        <button id="openClassroom" class="primary">Open Google Classroom</button>
-        <span class="muted">Then open your course and come back to this tab.</span>
-      </div>
-      <div class="row" id="tabRow" style="display:none">
-        <select id="tabSel"></select>
-        <button id="refreshTabs">Refresh tabs</button>
-      </div>
-      <div class="row">
-        <button id="runBtn" class="primary">Scan &amp; download everything</button>
-        <button id="retryBtn" style="display:none">Retry failed files (no rescan)</button>
-        <progress id="progress" value="0" max="1"></progress>
-        <span id="progText" class="muted"></span>
-      </div>
-    </section>
-
-    <div id="health" class="banner" style="display:none">
-      <b>&#9888; Possible problem with this scan</b>
-      <ul id="healthList"></ul>
-      <p class="hint">Google may have changed Classroom. If files or folders are missing, please report it so the extension can be updated.</p>
-      <button id="healthReport">Report this problem</button>
+      <section class="hero sh2">
+        <div class="hero-top">
+          <h2 class="hero-label">Ready to grab</h2>
+          <div id="heroCourse" class="display hero-course">No course open</div>
+          <p id="tabInfo" class="hero-note"></p>
+          <div class="row" id="openRow" style="display:none">
+            <button type="button" id="openClassroom" class="btn btn-hero">Open Google Classroom</button>
+          </div>
+          <div class="row" id="tabRow" style="display:none">
+            <select id="tabSel" aria-label="Classroom course tab"></select>
+            <button type="button" id="refreshTabs" class="btn btn-hero-ghost">Refresh tabs</button>
+          </div>
+        </div>
+        <div class="hero-mid" role="status">
+          <div class="count display"><span id="progCount" class="count-n">0</span><span id="progTotal" class="count-t"></span></div>
+          <progress id="progress" value="0" max="1"></progress>
+          <div id="progText" class="status-text"></div>
+        </div>
+        <div class="hero-actions">
+          <button type="button" id="runBtn" class="btn btn-run sh-sm">Download my whole course</button>
+          <button type="button" id="retryBtn" class="btn btn-hero-ghost" style="display:none">Retry failed files (no rescan)</button>
+        </div>
+      </section>
     </div>
 
-    <section>
-      <h2>Log</h2>
-      <pre id="logBox"></pre>
+    <div id="health" class="warn" style="display:none">
+      <p class="m0"><strong>&#9888; Possible problem with this scan</strong></p>
+      <ul id="healthList"></ul>
+      <p class="small m0">Google may have changed Classroom. If files or folders are missing, please report it so ClassTree can be updated.</p>
+      <button type="button" id="healthReport" class="btn btn-ghost btn-sm">Report this problem</button>
+    </div>
+
+    <section class="card card-line activity">
+      <h2 class="display">What just happened</h2>
+      <div class="stats">
+        <div class="stat"><div id="statItems" class="stat-n">0</div><div class="small muted">items found</div></div>
+        <div class="stat"><div id="statFiles" class="stat-n">0</div><div class="small muted">files and links</div></div>
+        <div class="stat"><div id="statFolders" class="stat-n">0</div><div class="small muted">folders made</div></div>
+      </div>
+      <div class="pills" role="group" aria-label="Filter activity">
+        <button type="button" id="viewFiles" class="pill active" aria-pressed="true">Your files</button>
+        <button type="button" id="viewSteps" class="pill" aria-pressed="false">Behind the scenes</button>
+      </div>
+      <div id="filesList" class="list"></div>
+      <div id="stepsList" class="list" style="display:none"></div>
+      <details class="rawlog">
+        <summary>Full log (technical)</summary>
+        <pre id="logBox"></pre>
+      </details>
     </section>
 
-    <p class="hint">&#9432; Google updates Classroom from time to time, and an update can stop this extension from working until it is updated.
-      If something isn't working properly, open <b>Settings &rarr; Report a problem</b>.</p>
-  </div>
+    <p class="small muted m0">Google changes Classroom sometimes, and that can break ClassTree for a while. Something off? Open <strong class="t">Settings &rarr; Report a problem</strong>.</p>
+  </main>
 
   <!-- ================= SETTINGS ================= -->
-  <div id="viewSettings" style="display:none">
-    <section>
-      <h2>Settings</h2>
-      <div class="banner">
-        <b>&#9888; Classroom updates can break this extension.</b>
-        This tool reads Google Classroom's pages. When Google changes how Classroom is built, the extension may stop finding your items or files
-        until it is updated. If the extension is not working properly, please use <b>Report a problem</b> at the bottom of this page.
-      </div>
-      <p class="muted">Everything is <b>off</b> by default, which is how the extension works out of the box.
-        Turn options on if you have a slow or unstable connection.</p>
+  <main id="viewSettings" class="col" style="display:none">
+    <div class="warn">
+      <p class="m0"><strong>Heads up: a Google update can break ClassTree.</strong> ClassTree reads your Classroom pages. If Google changes them, some items or files may be missed until ClassTree is updated. If that happens, use <strong>Report a problem</strong>.</p>
+    </div>
 
-      <h3>If your internet is slow or unstable</h3>
+    <div class="col">
+      <section class="col tight">
+        <h2 class="display h-lg">Make it yours</h2>
 
-      <label class="opt"><input type="checkbox" id="set_patientScan">
-        <span><b>Patient attachment reading</b>
-          <small>Use this if folders come out empty or some files are missing. Classroom loads each item's files slowly on a poor connection,
-          and by default the scan stops waiting after a few seconds. With this on, the scan checks everything again and again until two checks
-          in a row give the same result, waits longer when Classroom is slow, retries items that look empty, and tells you how many items
-          really have no attachments. The scan takes a few minutes longer.</small></span></label>
+        <h3 class="sub">Pick your look</h3>
+        <div class="card card-line theme-card">
+          <div class="col tiny">
+            <div><strong>Colourful</strong> <span class="small muted">Classic is the default.</span></div>
+            <div id="boldThemes" class="theme-grid"></div>
+          </div>
+          <div class="col tiny">
+            <div><strong>Clean</strong> <span class="small muted">Calm and simple. Great for late-night study.</span></div>
+            <div id="cleanThemes" class="theme-grid"></div>
+          </div>
+          <div class="col tiny">
+            <div><strong>My themes</strong> <span class="small muted">Themes you make and name.</span></div>
+            <p id="noMine" class="dashed small muted m0">Nothing here yet. Pick your colours below, give them a name and save.</p>
+            <div id="myThemes" class="theme-grid"></div>
+          </div>
+          <div class="col tiny">
+            <div><strong>Your own colours</strong> <span class="small muted">Mix them on top of any theme.</span></div>
+            <div class="colour-grid">
+              <label class="colour">Background<input type="color" id="c_bg"></label>
+              <label class="colour">Cards<input type="color" id="c_card"></label>
+              <label class="colour">Text<input type="color" id="c_text"></label>
+              <label class="colour">Highlight<input type="color" id="c_accent"></label>
+            </div>
+            <div class="row end">
+              <label class="f grow">Name your theme<input type="text" id="themeName" maxlength="24" placeholder="e.g. Exam week"></label>
+              <button type="button" id="saveTheme" class="btn btn-accent">Save theme</button>
+            </div>
+            <p id="lowContrast" role="status" class="small bold m0" style="display:none">Your text may be hard to read on this background or card colour. Try a lighter or darker text colour.</p>
+            <button type="button" id="clearColours" class="btn btn-ghost btn-sm">Reset to theme colours</button>
+          </div>
+        </div>
 
-      <label class="opt"><input type="checkbox" id="set_retryDownloads">
-        <span><b>Retry failed downloads &amp; detect stalls</b>
-          <small>If a file fails because of a network problem, it is retried up to 3 times (after 2 s, 5 s and 15 s). A download is given up on only
-          when <i>no data at all</i> arrives for 60 seconds, so a big file on a slow line still finishes. Files you have no permission for
-          (blocked / no access) are not retried.</small></span></label>
+        <p class="muted m0 gap-top">Everything here is <strong class="t">off</strong> by default. Good internet? You can skip this part.</p>
+        <h3 class="sub gap-top">Slow or shaky internet?</h3>
 
-      <label class="opt"><input type="checkbox" id="set_pauseOffline">
-        <span><b>Pause when the internet drops</b>
-          <small>If your connection goes offline, downloads wait and continue automatically when it is back, instead of marking files as failed.</small></span></label>
+        <label class="opt"><span class="opt-body"><strong>Missing files? Scan patiently</strong><span>Turn this on if folders come out empty. ClassTree keeps checking until two checks in a row match, waits longer when Classroom is slow and retries empty items. It tells you which items really have no files. Takes a few minutes longer.</span></span><input type="checkbox" class="sw" id="set_patientScan"></label>
 
-      <label class="opt"><input type="checkbox" id="set_slowMode">
-        <span><b>Slow-connection mode</b>
-          <small>Doubles every waiting time while scanning and downloads one file at a time instead of three. Best combined with the options above.</small></span></label>
+        <label class="opt"><span class="opt-body"><strong>Retry failed downloads for me</strong><span>If your network fails, ClassTree tries again up to 3 times (after 2, 5 and 15 seconds). It gives up only when no data arrives for 60 seconds, so big files can still finish. Files you are not allowed to open are not retried.</span></span><input type="checkbox" class="sw" id="set_retryDownloads"></label>
 
-      <h3>Reports &amp; retrying</h3>
+        <label class="opt"><span class="opt-body"><strong>Pause when I go offline</strong><span>Downloads wait, then carry on by themselves when your internet is back.</span></span><input type="checkbox" class="sw" id="set_pauseOffline"></label>
 
-      <label class="opt"><input type="checkbox" id="set_report">
-        <span><b>Save a report &amp; allow "Retry failed files"</b>
-          <small>Writes <code>download-report.txt</code> into the course folder (what was saved, skipped or failed, and which items had no attachments)
-          and remembers the scan. A <b>Retry failed files</b> button then appears on the Download tab: it re-runs only the missing files without
-          scanning Classroom again (files that already exist are skipped).</small></span></label>
+        <label class="opt"><span class="opt-body"><strong>Slow-connection mode</strong><span>Waits twice as long while scanning and downloads one file at a time instead of three. Works best with the options above.</span></span><input type="checkbox" class="sw" id="set_slowMode"></label>
 
-      <div class="row"><button id="resetSettings">Reset all settings to default</button></div>
-    </section>
+        <h3 class="sub gap-top">Never lose track of a file</h3>
 
-    <section id="reportSection">
-      <h2>Report a problem</h2>
-      <p class="muted">Use this if folders come out empty, files or topics are missing, or the scan says it found nothing. The report goes by email to the developer
-        (<b id="bugEmailShown"></b>) so the extension can be fixed.</p>
+        <label class="opt"><span class="opt-body"><strong>Save a download report</strong><span>Adds <strong>download-report.txt</strong> to your course folder: what was saved, skipped or failed, and which items had no files. You also get a <strong>Retry failed files</strong> button that fetches only what is missing, with no rescan.</span></span><input type="checkbox" class="sw" id="set_report"></label>
 
-      <label>What went wrong? (optional but helpful)
-        <textarea id="bugText" rows="3" placeholder="e.g. The scan found 0 items on my Information Security course."></textarea></label>
+        <button type="button" id="resetSettings" class="btn btn-ghost">Back to default settings</button>
+      </section>
 
-      <label class="opt"><input type="checkbox" id="bugIncludeDiag" checked>
-        <span><b>Include the structure of the Classroom page</b>
-          <small>Counts and tag/attribute names only (for example "62 list rows, 9 headings"). It never includes course names, item titles, file names or any text from Classroom.
-          Open the course's Classwork tab in Chrome first so it can be measured.</small></span></label>
+      <section id="reportSection" class="card card-frame sh3 report">
+        <h2 class="display">Something broke? Tell me.</h2>
+        <p class="small muted m0">Empty folders, missing files or nothing found? Send a report so it can get fixed. It goes by email to the developer (<strong id="bugEmailShown" class="t wrap-any"></strong>).</p>
+        <label class="f">What happened? (optional, but it helps)
+          <textarea id="bugText" rows="4" placeholder="e.g. The scan found 0 items on my Information Security course."></textarea></label>
+        <label class="opt-plain"><span class="opt-body"><strong>Add page structure</strong><span class="note">Only counts and technical names, like "62 list rows, 9 headings". Never course names, file names or Classroom text. Open your course's Classwork tab first.</span></span><input type="checkbox" class="sw" id="bugIncludeDiag" checked></label>
+        <label class="opt-plain"><span class="opt-body"><strong>Add the activity log</strong><span class="note">The last lines of your log. These <em>include the names of your course items and files</em>, so it is off unless you tick it.</span></span><input type="checkbox" class="sw" id="bugIncludeLog"></label>
+        <button type="button" id="bugPrepare" class="btn btn-accent btn-lg">Prepare report</button>
+        <label class="f">Check it first. This is exactly what will be sent, and you can edit it.
+          <textarea id="bugPreview" rows="10" spellcheck="false" placeholder="Press &quot;Prepare report&quot; to see the report here."></textarea></label>
+        <div class="row">
+          <button type="button" id="bugGmail" class="btn btn-ghost">Send with Gmail</button>
+          <button type="button" id="bugMailto" class="btn btn-ghost">Send with my email app</button>
+          <button type="button" id="bugCopy" class="btn btn-ghost">Copy report</button>
+          <button type="button" id="bugSave" class="btn btn-ghost">Save as file</button>
+        </div>
+        <p id="bugStatus" class="small muted m0" role="status"></p>
+        <p class="small muted m0">Nothing sends by itself. It leaves your computer only when <em>you</em> press Send in your own email. Your university, semester, course, account and files are never included.</p>
+        <p class="note muted m0">ClassTree is an independent tool and is not affiliated with Google.</p>
+      </section>
+    </div>
+  </main>
 
-      <label class="opt"><input type="checkbox" id="bugIncludeLog">
-        <span><b>Include the activity log</b>
-          <small>The last lines of the log on the Download tab. These <i>contain the names of your course items and files</i>, so it is off unless you tick it.</small></span></label>
-
-      <div class="row"><button id="bugPrepare" class="primary">Prepare report</button></div>
-      <label>This is exactly what will be sent. You can edit or delete anything before sending.
-        <textarea id="bugPreview" rows="10" spellcheck="false" placeholder="Press &quot;Prepare report&quot; to see the report here."></textarea></label>
-
-      <div class="row">
-        <button id="bugGmail">Send with Gmail</button>
-        <button id="bugMailto">Send with my email app</button>
-        <button id="bugCopy">Copy report</button>
-        <button id="bugSave">Save as file</button>
-      </div>
-      <p id="bugStatus" class="muted"></p>
-      <p class="hint">Nothing is sent automatically and nothing leaves your computer until <i>you</i> press Send in your own email. Your university, semester and course names,
-        your account and your files are never included.</p>
-    </section>
-  </div>
-</main>
+</div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>
