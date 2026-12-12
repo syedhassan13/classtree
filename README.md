@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Manifest V3" src="https://img.shields.io/badge/Chrome-Manifest%20V3-1a73e8">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0-6334dc">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-6334dc">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
   <img alt="No API login" src="https://img.shields.io/badge/OAuth-not%20required-orange">
 </p>
@@ -28,6 +28,11 @@ FAST NUCES/
             └── Announcement – quiz date/        (empty items still get a folder)
 ```
 
+<p align="center">
+  <img src="assets/screenshot-download.png" alt="ClassTree download screen" width="48%">
+  <img src="assets/screenshot-settings.png" alt="ClassTree settings screen with theme picker" width="48%">
+</p>
+
 ## Why ClassTree?
 
 | | ClassTree | API-based downloaders |
@@ -48,6 +53,8 @@ FAST NUCES/
 - **Resilient scanning** – layered detection rules with backup rules and a health check that warns you when Classroom looks different from what the extension expects.
 - **Optional slow-connection tools** (Settings tab, all off by default): patient attachment reading, retry failed downloads, pause when offline, slow-connection mode, a download report and *Retry failed files*.
 - **Privacy-friendly bug reports** – built from counts and tag names only; never course text.
+- **Nine built-in themes** – colourful (Classic, Ocean, Sunset, Candy) and clean (Graphite, Daylight, Sage, Navy, Mono) – plus your own colours that you can name, save and delete.
+- **Friendly activity panel** – live counters, a per-file list (saved, skipped, failed, retrying, paused) and a "Behind the scenes" timeline. The full technical log is one click away.
 - **Local only** – no servers, no analytics, no accounts. See [PRIVACY.md](PRIVACY.md).
 
 ## Install (unpacked)
@@ -87,9 +94,10 @@ ClassTree reads Classroom's pages, so a Classroom redesign can stop it from find
 ```
 manifest.json     Extension manifest (MV3)
 background.js     Opens / focuses the app page when the toolbar icon is clicked
-app.html / .css   The extension page (Download + Settings tabs)
+app.html / .css   The extension page (Download + Settings tabs, themes)
 app.js            Scanner, downloader, settings, health check, bug report
 icons/            Toolbar and store icons
+fonts/            Bundled fonts (Bricolage Grotesque, DM Sans, Plus Jakarta Sans, JetBrains Mono – SIL OFL, see fonts/OFL.txt)
 assets/           README artwork
 ```
 
