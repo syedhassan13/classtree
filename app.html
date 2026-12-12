@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ClassTree</title>
+<link rel="icon" href="icons/icon32.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <h1>ClassTree</h1>
+  <p class="muted">Downloads a whole course exactly as it is organised in Classroom:
+    <code>University / Semester / Course / Topic / Item / files</code></p>
+
+  <nav class="tabs">
+    <button id="tabMain" class="tab active">Download</button>
+    <button id="tabSettings" class="tab">Settings</button>
+  </nav>
+
+  <!-- ================= DOWNLOAD ================= -->
+  <div id="viewMain">
+    <section>
+      <h2>Your details</h2>
+      <div class="grid">
+        <label>University name<input id="uni" placeholder="FAST NUCES"></label>
+        <label>Semester<input id="sem" placeholder="7th Semester"></label>
+        <label>Course name<input id="course" placeholder="Information Security"></label>
+      </div>
+      <div class="row">
+        <button id="pickDir">Choose destination folder…</button>
+        <span id="dirName" class="muted">No folder chosen</span>
+      </div>
+      <p class="hint">Chrome doesn't allow a bare drive root (like <code>E:\</code>). Pick a folder on that drive, e.g. <code>E:\University</code>.</p>
+    </section>
+
+    <section>
+      <h2>Course</h2>
+      <p id="tabInfo" class="muted"></p>
+      <div class="row" id="openRow" style="display:none">
+        <button id="openClassroom" class="primary">Open Google Classroom</button>
+        <span class="muted">Then open your course and come back to this tab.</span>
+      </div>
+      <div class="row" id="tabRow" style="display:none">
+        <select id="tabSel"></select>
+        <button id="refreshTabs">Refresh tabs</button>
+      </div>
+      <div class="row">
+        <button id="runBtn" class="primary">Scan &amp; download everything</button>
+        <button id="retryBtn" style="display:none">Retry failed files (no rescan)</button>
+        <progress id="progress" value="0" max="1"></progress>
+        <span id="progText" class="muted"></span>
+      </div>
+    </section>
+
+    <div id="health" class="banner" style="display:none">
+      <b>&#9888; Possible problem with this scan</b>
+      <ul id="healthList"></ul>
+      <p class="hint">Google may have changed Classroom. If files or folders are missing, please report it so the extension can be updated.</p>
+      <button id="healthReport">Report this problem</button>
+    </div>
+
+    <section>
+      <h2>Log</h2>
+      <pre id="logBox"></pre>
+    </section>
+
+    <p class="hint">&#9432; Google updates Classroom from time to time, and an update can stop this extension from working until it is updated.
+      If something isn't working properly, open <b>Settings &rarr; Report a problem</b>.</p>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div id="viewSettings" style="display:none">
+    <section>
+      <h2>Settings</h2>
+      <div class="banner">
+        <b>&#9888; Classroom updates can break this extension.</b>
+        This tool reads Google Classroom's pages. When Google changes how Classroom is built, the extension may stop finding your items or files
+        until it is updated. If the extension is not working properly, please use <b>Report a problem</b> at the bottom of this page.
+      </div>
+      <p class="muted">Everything is <b>off</b> by default, which is how the extension works out of the box.
+        Turn options on if you have a slow or unstable connection.</p>
+
+      <h3>If your internet is slow or unstable</h3>
+
+      <label class="opt"><input type="checkbox" id="set_patientScan">
+        <span><b>Patient attachment reading</b>
+          <small>Use this if folders come out empty or some files are missing. Classroom loads each item's files slowly on a poor connection,
+          and by default the scan stops waiting after a few seconds. With this on, the scan checks everything again and again until two checks
+          in a row give the same result, waits longer when Classroom is slow, retries items that look empty, and tells you how many items
+          really have no attachments. The scan takes a few minutes longer.</small></span></label>
+
+      <label class="opt"><input type="checkbox" id="set_retryDownloads">
+        <span><b>Retry failed downloads &amp; detect stalls</b>
+          <small>If a file fails because of a network problem, it is retried up to 3 times (after 2 s, 5 s and 15 s). A download is given up on only
+          when <i>no data at all</i> arrives for 60 seconds, so a big file on a slow line still finishes. Files you have no permission for
+          (blocked / no access) are not retried.</small></span></label>
+
+      <label class="opt"><input type="checkbox" id="set_pauseOffline">
+        <span><b>Pause when the internet drops</b>
+          <small>If your connection goes offline, downloads wait and continue automatically when it is back, instead of marking files as failed.</small></span></label>
+
+      <label class="opt"><input type="checkbox" id="set_slowMode">
+        <span><b>Slow-connection mode</b>
+          <small>Doubles every waiting time while scanning and downloads one file at a time instead of three. Best combined with the options above.</small></span></label>
+
+      <h3>Reports &amp; retrying</h3>
+
+      <label class="opt"><input type="checkbox" id="set_report">
+        <span><b>Save a report &amp; allow "Retry failed files"</b>
+          <small>Writes <code>download-report.txt</code> into the course folder (what was saved, skipped or failed, and which items had no attachments)
+          and remembers the scan. A <b>Retry failed files</b> button then appears on the Download tab: it re-runs only the missing files without
+          scanning Classroom again (files that already exist are skipped).</small></span></label>
+
+      <div class="row"><button id="resetSettings">Reset all settings to default</button></div>
+    </section>
+
+    <section id="reportSection">
+      <h2>Report a problem</h2>
+      <p class="muted">Use this if folders come out empty, files or topics are missing, or the scan says it found nothing. The report goes by email to the developer
+        (<b id="bugEmailShown"></b>) so the extension can be fixed.</p>
+
+      <label>What went wrong? (optional but helpful)
+        <textarea id="bugText" rows="3" placeholder="e.g. The scan found 0 items on my Information Security course."></textarea></label>
+
+      <label class="opt"><input type="checkbox" id="bugIncludeDiag" checked>
+        <span><b>Include the structure of the Classroom page</b>
+          <small>Counts and tag/attribute names only (for example "62 list rows, 9 headings"). It never includes course names, item titles, file names or any text from Classroom.
+          Open the course's Classwork tab in Chrome first so it can be measured.</small></span></label>
+
+      <label class="opt"><input type="checkbox" id="bugIncludeLog">
+        <span><b>Include the activity log</b>
+          <small>The last lines of the log on the Download tab. These <i>contain the names of your course items and files</i>, so it is off unless you tick it.</small></span></label>
+
+      <div class="row"><button id="bugPrepare" class="primary">Prepare report</button></div>
+      <label>This is exactly what will be sent. You can edit or delete anything before sending.
+        <textarea id="bugPreview" rows="10" spellcheck="false" placeholder="Press &quot;Prepare report&quot; to see the report here."></textarea></label>
+
+      <div class="row">
+        <button id="bugGmail">Send with Gmail</button>
+        <button id="bugMailto">Send with my email app</button>
+        <button id="bugCopy">Copy report</button>
+        <button id="bugSave">Save as file</button>
+      </div>
+      <p id="bugStatus" class="muted"></p>
+      <p class="hint">Nothing is sent automatically and nothing leaves your computer until <i>you</i> press Send in your own email. Your university, semester and course names,
+        your account and your files are never included.</p>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
